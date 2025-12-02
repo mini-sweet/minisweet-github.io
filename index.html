@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minisweet</title>
+    <!-- Carga de Tailwind CSS para el estilo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Configuración para usar la fuente Inter -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fce7f3; /* Rosa muy claro */
+        }
+
+        /* Estilo personalizado para el sidebar del carrito y animaciones */
+        #cart-sidebar {
+            transition: transform 0.3s ease-out;
+            transform: translateX(100%);
+            box-shadow: -4px 0 15px rgba(0,0,0,0.1);
+            /* Ajuste para móvil: toma el 100% del ancho en pantallas pequeñas */
+            width: 100%; 
+        }
+        /* Ajuste para escritorio/tablet: ocupa 96 unidades (aprox. 384px) */
+        @media (min-width: 640px) {
+             #cart-sidebar {
+                width: 24rem; /* w-96 */
+            }
+        }
+        #cart-sidebar.open {
+            transform: translateX(0);
+        }
+        #cart-overlay {
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease-out;
+            background-color: rgba(0, 0, 0, 0.4);
+        }
+        #cart-overlay.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Animación para ítems del carrito (entrada) */
+        .cart-item {
+            opacity: 1;
+            transform: translateX(0);
+            transition: opacity 0.3s ease-out, transform 0.3s ease-out;
+            animation: fadeInRight 0.3s ease-out forwards;
+        }
+        @keyframes fadeInRight {
+            from { opacity: 0; transform: translateX(10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- Header y Botón de Carrito Flotante -->
+    <header class="sticky top-0 z-20 bg-pink-500 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Minisweet 🍩</h1>
+            <button id="cart-button" class="relative bg-white text-pink-500 p-3 rounded-full shadow-xl hover:bg-pink-100 transition duration-150 transform hover:scale-105">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-6 h-6">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.023.824l.757 4.717a2.25 2.25 0 0 0 2.227 1.61h4.634a2.25 2.25 0 0 0 2.227-1.61l.757-4.717a1.125 1.125 0 0 1 1.023-.824H21M17.25 9v3.75a2.25 2.25 0 0 1-2.25 2.25H9.75M16.5 15h2.25m-2.25 0a1.5 1.5 0 0 0-3 0 1.5 1.5 0 0 0 3 0Zm0 0-1.5-7.5m-6 7.5a1.5 1.5 0 1 0-3 0 1.5 1.5 0 0 0 3 0Z" />
+                </svg>
+                <span id="cart-count" class="absolute -top-1 -right-1 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-white transform translate-x-1/2 -translate-y-1/2 bg-red-600 rounded-full">0</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+        
+        <!-- SECCIÓN DE BIENVENIDA / HERO BANNER -->
+        <section id="hero-banner" class="mb-12 sm:mb-16 rounded-xl overflow-hidden shadow-2xl">
+            <div class="p-8 sm:p-16 text-center h-[280px] sm:h-[350px] flex flex-col justify-center items-center" 
+                 style="background: linear-gradient(135deg, #fce7f3 0%, #fae8ff 100%);">
+                <h1 class="text-4xl sm:text-6xl font-extrabold text-pink-400 tracking-tighter mb-2 sm:mb-4">
+                    Tu Pedacito De Dulzura
+                </h1>
+                <p class="text-md sm:text-xl text-gray-700 mb-6 sm:mb-8">
+                    Descubre el sabor de la felicidad. Donas Calentitas Hechas Con Amor.
+                </p>
+                <!-- Botón CTA con degradado suave y texto oscuro para buen contraste -->
+                <button id="hero-cta-btn" class="py-3 px-8 sm:py-4 sm:px-10 rounded-full font-bold text-base sm:text-lg shadow-lg transition duration-300 hover:scale-105" 
+                        style="background: linear-gradient(90deg, #fecaca 0%, #f9a8d4 100%); color: #be185d;">
+                    ¡PIDE TU DULZURA AHORA!
+                </button>
+            </div>
+        </section>
+
+        <!-- Sección de Donas -->
+        <section id="products-section" class="mb-16">
+            <h2 class="text-3xl sm:text-4xl font-bold text-pink-700 mb-8 text-center sm:text-left">Nuestras Donas Estrellas ✨</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+                <!-- Tarjeta de Producto 1: Clásica Glaseada -->
+                <div class="product-card bg-white rounded-xl shadow-2xl overflow-hidden hover:shadow-pink-400 transition duration-300" data-name="Clásica Glaseada" data-price="7000">
+                    <img src="imagenes/dona1.jpeg" onerror="this.onerror=null;this.src='https://placehold.co/600x400/ffe4e6/be185d?text=Dona+Clásica';" alt="Clásica Glaseada" class="w-full h-48 object-cover">
+                    <div class="p-4 sm:p-6">
+                        <h3 class="text-xl sm:text-2xl font-semibold text-pink-900 mb-2">Clásica Glaseada</h3>
+                        <p class="text-sm text-gray-600 mb-3 sm:mb-4">El sabor original, simple y perfecto. ¡Irresistiblemente dulce!</p>
+                        <p class="text-2xl sm:text-3xl font-extrabold text-pink-600 mb-4 price-tag">$7.000</p>
+                        <div class="flex space-x-2 sm:space-x-3">
+                            <button class="add-to-cart-btn flex-1 bg-pink-500 text-white font-bold py-2 sm:py-3 px-3 sm:px-4 rounded-lg hover:bg-pink-600 transition duration-200 text-sm">
+                                Añádeme
+                            </button>
+                            <button class="buy-now-btn bg-green-500 text-white font-bold py-2 sm:py-3 px-3 sm:px-4 rounded-lg hover:bg-green-600 transition duration-200 text-sm">
+                                Llévame
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+           
+        </section>
+
+        <!-- Sección de Adiciones (Opcionales) -->
+        <section id="additions-section" class="mb-16">
+            <h2 class="text-3xl sm:text-4xl font-bold text-pink-700 mb-8 text-center sm:text-left">Adiciones Dulces 🥄</h2>
+            <div class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
+                <!-- Adición 1: piazza -->
+                <div class="product-card addition-card bg-white rounded-xl shadow-lg p-3 sm:p-4 text-center hover:shadow-pink-300 transition duration-300" data-name="Piazza" data-price="2000">
+                    <p class="text-3xl sm:text-4xl mb-1 sm:mb-2">🦒</p>
+                    <h4 class="text-sm sm:text-lg font-semibold text-pink-900">Piazza</h4>
+                    <p class="text-pink-600 font-bold mb-1 sm:mb-2 text-xs sm:text-base">$2.000</p>
+                    <button class="add-to-cart-btn w-full bg-pink-300 text-pink-900 text-xs sm:text-sm py-1 sm:py-2 rounded-lg hover:bg-pink-400 transition">
+                        Agregar
+                    </button>
+                </div>
+                <!-- Adición 2: -->
+                <div class="product-card addition-card bg-white rounded-xl shadow-lg p-3 sm:p-4 text-center hover:shadow-pink-300 transition duration-300" data-name="Chocoramo" data-price="2000">
+                    <p class="text-3xl sm:text-4xl mb-1 sm:mb-2">🍫</p>
+                    <h4 class="text-sm sm:text-lg font-semibold text-pink-900">Chocoramo</h4>
+                    <p class="text-pink-600 font-bold mb-1 sm:mb-2 text-xs sm:text-base">$2.000</p>
+                    <button class="add-to-cart-btn w-full bg-pink-300 text-pink-900 text-xs sm:text-sm py-1 sm:py-2 rounded-lg hover:bg-pink-400 transition">
+                        Agregar
+                    </button>
+                </div>
+                <!-- Adición 3:  -->
+                <div class="product-card addition-card bg-white rounded-xl shadow-lg p-3 sm:p-4 text-center hover:shadow-pink-300 transition duration-300" data-name="Mini Malvaviscos" data-price="800">
+                    <p class="text-3xl sm:text-4xl mb-1 sm:mb-2">☁️</p>
+                    <h4 class="text-sm sm:text-lg font-semibold text-pink-900">Malvaviscos</h4>
+                    <p class="text-pink-600 font-bold mb-1 sm:mb-2 text-xs sm:text-base">$800</p>
+                    <button class="add-to-cart-btn w-full bg-pink-300 text-pink-900 text-xs sm:text-sm py-1 sm:py-2 rounded-lg hover:bg-pink-400 transition">
+                        Agregar
+                    </button>
+                </div>
+                <!-- Adición 4:  -->
+                <div class="product-card addition-card bg-white rounded-xl shadow-lg p-3 sm:p-4 text-center hover:shadow-pink-300 transition duration-300" data-name="Mini Chips" data-price="2000">
+                    <p class="text-3xl sm:text-4xl mb-1 sm:mb-2">🍪</p>
+                    <h4 class="text-sm sm:text-lg font-semibold text-pink-900">Mini Chips</h4>
+                    <p class="text-pink-600 font-bold mb-1 sm:mb-2 text-xs sm:text-base">$2.000</p>
+                    <button class="add-to-cart-btn w-full bg-pink-300 text-pink-900 text-xs sm:text-sm py-1 sm:py-2 rounded-lg hover:bg-pink-400 transition">
+                        Agregar
+                    </button>
+                </div>
+                <!-- Adición 5: -->
+                <div class="product-card addition-card bg-white rounded-xl shadow-lg p-3 sm:p-4 text-center hover:shadow-pink-300 transition duration-300" data-name="M&M’S" data-price="2000">
+                    <p class="text-3xl sm:text-4xl mb-1 sm:mb-2">🔴🟡🔵</p>
+                    <h4 class="text-sm sm:text-lg font-semibold text-pink-900">M&M’S</h4>
+                    <p class="text-pink-600 font-bold mb-1 sm:mb-2 text-xs sm:text-base">$2.000</p>
+                    <button class="add-to-cart-btn w-full bg-pink-300 text-pink-900 text-xs sm:text-sm py-1 sm:py-2 rounded-lg hover:bg-pink-400 transition">
+                        Agregar
+                    </button>
+                </div>
+                <!-- Adición 6:  -->
+                <div class="product-card addition-card bg-white rounded-xl shadow-lg p-3 sm:p-4 text-center hover:shadow-pink-300 transition duration-300" data-name="Maní" data-price="2000">
+                    <p class="text-3xl sm:text-4xl mb-1 sm:mb-2">🥜</p>
+                    <h4 class="text-sm sm:text-lg font-semibold text-pink-900">Maní</h4>
+                    <p class="text-pink-600 font-bold mb-1 sm:mb-2 text-xs sm:text-base">$2.000</p>
+                    <button class="add-to-cart-btn w-full bg-pink-300 text-pink-900 text-xs sm:text-sm py-1 sm:py-2 rounded-lg hover:bg-pink-400 transition">
+                        Agregar
+                    </button>
+                </div>
+            </div>
+        </section>
+        
+        <!-- SECCIÓN DE PERSONALIZACIÓN Y CARTA DE AMOR (NUEVO) -->
+        <section id="customization-section" class="bg-white p-6 sm:p-8 rounded-xl shadow-2xl mb-16">
+            <h2 class="text-3xl sm:text-4xl font-bold text-pink-700 mb-6 text-center">Personaliza Tu Pedido & Carta de Amor 💌</h2>
+            <div class="max-w-xl mx-auto">
+                <!-- Instrucciones Especiales para el Pedido -->
+                <div class="mb-6">
+                    <label for="order-instructions" class="block text-sm font-medium text-gray-700 mb-2 flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 mr-2 text-pink-500">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.862 4.487Z" />
+                        </svg>
+                        Instrucciones Especiales (Empaque, entrega, etc.)
+                    </label>
+                    <textarea id="order-instructions" rows="3" placeholder="Ej: Por favor, empacar para regalo de cumpleaños. Entregar en la portería." class="w-full p-3 border border-pink-300 rounded-lg focus:ring-pink-500 focus:border-pink-500 transition duration-150"></textarea>
+                </div>
+
+                <!-- Opción de Carta de Amor -->
+                <div class="mb-6 bg-pink-50 p-4 rounded-lg border border-pink-200">
+                    <div class="flex items-center">
+                        <input id="enable-love-letter" type="checkbox" class="w-5 h-5 text-pink-600 bg-gray-100 border-pink-300 rounded focus:ring-pink-500 focus:ring-2">
+                        <label for="enable-love-letter" class="ml-3 text-lg font-semibold text-pink-900 cursor-pointer">
+                            Incluir una Carta de Amor (2900$) 💖
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Formulario de la Carta de Amor (Inicialmente oculto) -->
+                <div id="love-letter-form" class="space-y-4 pt-4 border-t border-pink-200 hidden">
+                    <h3 class="text-xl font-bold text-pink-600">Detalles de la Carta:</h3>
+                    
+                    <div>
+                        <label for="letter-recipient" class="block text-sm font-medium text-gray-700 mb-1">Para (Nombre del Destinatario)</label>
+                        <input type="text" id="letter-recipient" placeholder="Ej: Mi Amor, o el nombre de tu novia/o" class="w-full p-3 border border-pink-300 rounded-lg focus:ring-pink-500 focus:border-pink-500 transition duration-150">
+                    </div>
+                    
+                    <div>
+                        <label for="letter-message" class="block text-sm font-medium text-gray-700 mb-1">Mensaje de la Carta (Máx. 5 líneas)</label>
+                        <textarea id="letter-message" rows="5" placeholder="Escribe aquí tu dulce mensaje. Ej: Eres la dona más especial en mi vida. ¡Feliz aniversario!" class="w-full p-3 border border-pink-300 rounded-lg focus:ring-pink-500 focus:border-pink-500 transition duration-150"></textarea>
+                    </div>
+
+                    <div>
+                        <label for="letter-sender" class="block text-sm font-medium text-gray-700 mb-1">De (Tu Nombre o Firma)</label>
+                        <input type="text" id="letter-sender" placeholder="Ej: Tu Amor, o Juan D." class="w-full p-3 border border-pink-300 rounded-lg focus:ring-pink-500 focus:border-pink-500 transition duration-150">
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Sección de Opinión / Feedback -->
+        <section id="feedback-section" class="bg-pink-100 p-6 sm:p-8 rounded-xl shadow-2xl">
+            <h2 class="text-2xl sm:text-3xl font-bold text-pink-700 mb-6 text-center">¡Déjanos tu Dulce Opinión! 💬</h2>
+            <p class="text-center text-sm sm:text-base text-gray-600 mb-6">Tu feedback es importante para endulzar nuestro servicio.</p>
+            
+            <div class="max-w-xl mx-auto">
+                <div class="mb-4">
+                    <label for="feedback-name" class="block text-sm font-medium text-gray-700 mb-1">Tu Nombre (Opcional)</label>
+                    <input type="text" id="feedback-name" placeholder="Ej: Maria R." class="w-full p-3 border border-pink-300 rounded-lg focus:ring-pink-500 focus:border-pink-500 transition duration-150">
+                </div>
+                <div class="mb-6">
+                    <label for="feedback-text" class="block text-sm font-medium text-gray-700 mb-1">Tu Opinión (*)</label>
+                    <textarea id="feedback-text" rows="4" placeholder="Me encantó la dona de fresa, ¡cinco estrellas!" class="w-full p-3 border border-pink-300 rounded-lg focus:ring-pink-500 focus:border-pink-500 transition duration-150"></textarea>
+                </div>
+                <button id="send-opinion-btn" class="w-full bg-pink-600 text-white font-bold py-3 rounded-lg hover:bg-pink-700 transition duration-200 shadow-lg">
+                    Enviar Opinión por WhatsApp
+                </button>
+            </div>
+        </section>
+
+    </main>
+    
+    <!-- FOOTER -->
+    <footer class="bg-pink-800 text-pink-100 mt-16 p-6 sm:p-8 lg:p-10">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-start sm:items-center space-y-6 sm:space-y-0">
+            
+            <!-- Logo y Copyright -->
+            <div class="text-center sm:text-left">
+                <h3 class="text-2xl font-extrabold mb-1">Minisweet 🍩</h3>
+                <p class="text-sm">© 2024 Todos los derechos reservados.</p>
+            </div>
+
+<!-- Instagram con emoji -->
+<div class="flex items-center justify-center sm:justify-end">
+    <span class="mr-2 text-lg">📸</span>
+    <a href="https://www.instagram.com/minisweet50?igsh=MWJ2dzhtN292ZGMzcg==" 
+       target="_blank"
+       class="hover:text-white transition duration-200">
+        minisweet50
+    </a>
+</div>
+<!-- Celular / WhatsApp -->
+<div class="flex items-center justify-center sm:justify-end">
+    <span class="mr-2 text-lg">📞</span>
+    <a href="https://wa.me/573145804375" target="_blank"
+       class="hover:text-white transition duration-200">
+        +57 314 580 43 75
+    </a>
+</div>
+
+                <!-- Ubicación -->
+                <div class="flex items-center justify-center sm:justify-end">
+    <span class="mr-2 text-lg">📍</span>
+    <a href="mailto:minisweet50" class="hover:text-white transition duration-200">
+        Sahagún-Córdoba
+    </a>
+</div>
+
+    <!-- Overlay del Carrito (Cierra al hacer click fuera) -->
+    <div id="cart-overlay" class="fixed inset-0 z-30 transition-all duration-300" style="display: none;"></div>
+
+    <!-- Sidebar del Carrito -->
+    <div id="cart-sidebar" class="fixed right-0 top-0 h-full bg-white z-40 p-4 sm:p-6 flex flex-col">
+        
+        <div class="flex justify-between items-center pb-4 border-b border-pink-200">
+            <h2 class="text-xl sm:text-2xl font-bold text-pink-700">Tu Pedido Dulce 🛒</h2>
+            <button id="close-cart-btn" class="text-gray-500 hover:text-pink-600 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-7 h-7">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <!-- Contenedor de Ítems del Carrito -->
+        <div id="cart-items-container" class="flex-grow overflow-y-auto py-4 space-y-4">
+            <!-- Los ítems del carrito se insertarán aquí por JavaScript -->
+            <p class="empty-cart-text text-gray-500 text-center mt-8">¡Hora de endulzar el carrito!</p>
+        </div>
+
+        <!-- Resumen y Checkout -->
+        <div class="pt-4 border-t border-pink-200">
+            <div class="flex justify-between items-center mb-4">
+                <span class="text-lg sm:text-xl font-semibold text-pink-900">Total:</span>
+                <span id="cart-total" class="text-xl sm:text-2xl font-extrabold text-pink-600">$0</span>
+            </div>
+            <button id="checkout-btn" class="w-full bg-green-500 text-white font-bold py-3 sm:py-4 rounded-lg shadow-xl hover:bg-green-600 transition duration-200 disabled:bg-gray-400" disabled>
+                Finalizar Pedido (WhatsApp)
+            </button>
+        </div>
+    </div>
+
+    <!-- Caja de Mensajes Personalizada (Modal) -->
+    <div id="custom-message-box" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-50 hidden">
+        <div class="bg-white rounded-xl p-8 max-w-sm w-full shadow-2xl text-center transform transition-all duration-300 scale-95 opacity-0" id="message-content">
+            <h3 id="message-title" class="text-2xl font-bold text-pink-700 mb-3">Título</h3>
+            <p id="message-text" class="text-gray-700 mb-6">Mensaje</p>
+            <button id="close-message-btn" class="bg-pink-500 text-white font-semibold py-2 px-6 rounded-lg hover:bg-pink-600 transition">
+                Entendido
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Esperamos a que todo el contenido HTML esté cargado antes de ejecutar el JS
+        window.addEventListener('DOMContentLoaded', () => {
+            
+            // --- Constantes y Variables de Estado ---
+            
+            // Estado del carrito (se inicia vacío)
+            const cart = [];
+            // Número de WhatsApp para la tienda (ejemplo)
+            const whatsappNumber = '573145804375'; 
+
+            // --- Referencias de Elementos del DOM ---
+            
+            // Header y Carrito
+            const cartButton = document.getElementById('cart-button');
+            const cartCountElement = document.getElementById('cart-count');
+            const cartSidebar = document.getElementById('cart-sidebar');
+            const cartOverlay = document.getElementById('cart-overlay');
+            const closeCartBtn = document.getElementById('close-cart-btn');
+            const cartItemsContainer = document.getElementById('cart-items-container');
+            const cartTotalElement = document.getElementById('cart-total');
+            const checkoutBtn = document.getElementById('checkout-btn');
+
+            // Secciones de Productos
+            const productsSection = document.getElementById('products-section');
+            const additionsSection = document.getElementById('additions-section');
+
+            // Formulario de Personalización (NUEVOS)
+            const orderInstructionsInput = document.getElementById('order-instructions');
+            const enableLoveLetterCheckbox = document.getElementById('enable-love-letter');
+            const loveLetterForm = document.getElementById('love-letter-form');
+            const letterRecipientInput = document.getElementById('letter-recipient');
+            const letterMessageInput = document.getElementById('letter-message');
+            const letterSenderInput = document.getElementById('letter-sender');
+
+            // Formulario de Opinión
+            const feedbackNameInput = document.getElementById('feedback-name');
+            const feedbackTextInput = document.getElementById('feedback-text');
+            const sendOpinionBtn = document.getElementById('send-opinion-btn');
+            
+            // Caja de Mensajes Personalizada (Modal)
+            const messageBox = document.getElementById('custom-message-box');
+            const messageContent = document.getElementById('message-content');
+            const messageTitle = document.getElementById('message-title');
+            const messageText = document.getElementById('message-text');
+            const closeMessageBtn = document.getElementById('close-message-btn');
+
+            // Botón CTA del Hero
+            const heroCtaBtn = document.getElementById('hero-cta-btn');
+
+
+            // --- Funciones de Utilidad ---
+
+            /** * Formatea un número como precio en pesos colombianos (COP). 
+             * @param {number} price - El valor numérico a formatear.
+             * @returns {string} El precio formateado (ej: $1.200).
+             */
+            const formatPrice = (price) => {
+                if (typeof price !== 'number' || isNaN(price)) {
+                    return '$0';
+                }
+                // Usamos 'es-CO' para el formato de peso colombiano
+                return price.toLocaleString('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 });
+            };
+
+            /** * Muestra un modal de mensaje personalizado.
+             * @param {string} title - Título del mensaje.
+             * @param {string} message - Contenido del mensaje.
+             */
+            const showCustomMessageBox = (title, message) => {
+                messageTitle.textContent = title;
+                messageText.textContent = message;
+                messageBox.classList.remove('hidden');
+                document.body.style.overflow = 'hidden';
+
+                // Animación de entrada
+                setTimeout(() => {
+                    messageContent.classList.remove('opacity-0', 'scale-95');
+                    messageContent.classList.add('opacity-100', 'scale-100');
+                }, 10);
+            };
+
+            /** Cierra el modal de mensaje. */
+            const closeCustomMessageBox = () => {
+                messageContent.classList.remove('opacity-100', 'scale-100');
+                messageContent.classList.add('opacity-0', 'scale-95');
+                
+                // Espera a que termine la animación para ocultar completamente
+                setTimeout(() => {
+                    messageBox.classList.add('hidden');
+                    document.body.style.overflow = '';
+                }, 300);
+            };
+
+            // Listener para cerrar el modal
+            closeMessageBtn.addEventListener('click', closeCustomMessageBox);
+            messageBox.addEventListener('click', (e) => {
+                if (e.target === messageBox) {
+                    closeCustomMessageBox();
+                }
+            });
+
+
+            // --- Funciones del Carrito ---
+
+            /** Abre el sidebar del carrito con animación. */
+            const openCart = () => {
+                cartSidebar.classList.add('open');
+                cartOverlay.classList.add('open');
+                // Bloquea el scroll del body mientras el carrito está abierto
+                document.body.style.overflow = 'hidden'; 
+            };
+
+            /** Cierra el sidebar del carrito con animación. */
+            const closeCart = () => {
+                cartSidebar.classList.remove('open');
+                cartOverlay.classList.remove('open');
+                document.body.style.overflow = '';
+            };
+
+            /** Actualiza la visualización del carrito, el total y el contador. */
+            const updateCartDisplay = () => {
+                cartItemsContainer.innerHTML = '';
+                let total = 0;
+
+                if (cart.length === 0) {
+                    cartItemsContainer.innerHTML = '<p class="empty-cart-text text-gray-500 text-center mt-8">¡Hora de endulzar el carrito!</p>';
+                    checkoutBtn.disabled = true;
+                    checkoutBtn.textContent = 'Finalizar Pedido (WhatsApp)';
+                } else {
+                    cart.forEach((item, index) => {
+                        const itemTotal = item.price * item.quantity;
+                        total += itemTotal;
+
+                        const itemElement = document.createElement('div');
+                        itemElement.classList.add('cart-item', 'flex', 'justify-between', 'items-center', 'bg-pink-50', 'p-3', 'rounded-lg', 'shadow-sm');
+                        itemElement.style.animationDelay = `${index * 0.1}s`; 
+                        itemElement.innerHTML = `
+                            <div class="cart-item-info flex-1">
+                                <span class="cart-item-name font-medium text-pink-900">${item.name} <span class="text-xs text-gray-500">(x${item.quantity})</span></span>
+                                <p class="cart-item-price text-pink-600 font-bold">${formatPrice(itemTotal)}</p>
+                            </div>
+                            <button class="remove-item-btn ml-4 bg-red-400 text-white text-xs font-semibold py-1 px-3 rounded-full hover:bg-red-500 transition duration-150" data-index="${index}">Eliminar</button>
+                        `;
+                        cartItemsContainer.appendChild(itemElement);
+                    });
+                    checkoutBtn.disabled = false;
+                    checkoutBtn.textContent = 'Finalizar Pedido (WhatsApp)';
+                }
+
+                cartTotalElement.textContent = formatPrice(total);
+                cartCountElement.textContent = cart.reduce((sum, item) => sum + item.quantity, 0);
+
+                // Re-adjuntar listeners para botones de eliminar
+                document.querySelectorAll('.remove-item-btn').forEach(button => {
+                    button.addEventListener('click', (e) => {
+                        const index = parseInt(e.target.dataset.index);
+                        removeItemFromCart(index);
+                    });
+                });
+            };
+
+            /** Agrega un producto (dona o adición) al carrito. */
+            const addItemToCart = (name, price) => {
+                // Buscamos si ya existe un ítem con el mismo nombre (asumimos que adiciones y donas son únicas por nombre)
+                const existingItem = cart.find(item => item.name === name);
+                const numericPrice = parseFloat(price);
+
+                if (existingItem) {
+                    existingItem.quantity += 1;
+                } else {
+                    cart.push({ name, price: numericPrice, quantity: 1 });
+                }
+
+                showCustomMessageBox('Agregado al Carrito', `"${name}" añadido con éxito.`);
+                updateCartDisplay();
+            };
+
+            /** Elimina un producto completamente del carrito por índice. */
+            const removeItemFromCart = (index) => {
+                if (index > -1 && index < cart.length) {
+                    const itemElement = cartItemsContainer.children[index];
+                    if (itemElement) {
+                        itemElement.style.opacity = '0';
+                        itemElement.style.transform = 'translateX(-20px)';
+                        setTimeout(() => {
+                             cart.splice(index, 1);
+                             updateCartDisplay();
+                        }, 300);
+                    } else {
+                        // Fallback por si la animación falla
+                        cart.splice(index, 1);
+                        updateCartDisplay();
+                    }
+                }
+            };
+            
+            /** Genera el mensaje de WhatsApp para pedidos y redirige. */
+            const redirectToWhatsApp = (productName = null) => {
+                let message = '';
+                let url = `https://wa.me/${whatsappNumber}`;
+                
+                // Obtener datos de personalización
+                const instructions = orderInstructionsInput.value.trim();
+                const letterEnabled = enableLoveLetterCheckbox.checked;
+                const recipient = letterRecipientInput.value.trim();
+                const letterMessage = letterMessageInput.value.trim();
+                const sender = letterSenderInput.value.trim();
+                
+                // ----------------------------------------------------
+                // 1. CASO: Llévame Ahora (Pedido rápido de una sola dona)
+                // ----------------------------------------------------
+                if (productName) {
+                    message = `¡Hola, Minisweet! Quiero el pedido inmediato de la dona: *"${productName}"*. Por favor, confírmame disponibilidad.`;
+                } 
+                // ----------------------------------------------------
+                // 2. CASO: Finalizar Pedido (Carrito completo)
+                // ----------------------------------------------------
+                else if (cart.length > 0) {
+                    const productsList = cart.map(item => `- ${item.name} (x${item.quantity})`).join('\n');
+                    const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
+                    // Construcción del mensaje base
+                    message = `¡Hola, Minisweet! Este es mi pedido:\n${productsList}\n\n*Total: ${formatPrice(total)}*.`;
+                    
+                    // Agregar Instrucciones Especiales
+                    if (instructions) {
+                        message += `\n\n*Instrucciones Especiales:*\n${instructions}`;
+                    }
+
+                    // Agregar Carta de Amor si está habilitada
+                    if (letterEnabled && letterMessage) {
+                        const recipientLine = recipient ? `Para: ${recipient}` : 'Para: (Destinatario no especificado)';
+                        const senderLine = sender ? `De: ${sender}` : 'De: (Remitente anónimo)';
+                        
+                        message += `\n\n*--- INCLUIR CARTA DE AMOR ---*
+${recipientLine}
+${letterMessage}
+${senderLine}
+*--------------------------------*`;
+                    }
+                    
+                    message += `\n\nPor favor, ¿podrías confirmar mi orden y los detalles de entrega? ¡Gracias!`;
+
+                    // Vaciar el carrito y limpiar formularios de personalización después de generar el mensaje
+                    cart.length = 0;
+                    orderInstructionsInput.value = '';
+                    enableLoveLetterCheckbox.checked = false;
+                    letterRecipientInput.value = '';
+                    letterMessageInput.value = '';
+                    letterSenderInput.value = '';
+                    loveLetterForm.classList.add('hidden'); // Ocultar el formulario de la carta
+
+                } else {
+                    showCustomMessageBox('Tu carrito está vacío', 'Agrega donas antes de finalizar tu pedido.');
+                    return;
+                }
+                
+                url += `?text=${encodeURIComponent(message)}`;
+                window.open(url, '_blank');
+                
+                // Actualizar la vista del carrito (se vacía si era un pedido completo)
+                updateCartDisplay();
+                
+                if (!productName) {
+                    closeCart();
+                    showCustomMessageBox('Pedido Enviado', '¡Tu orden ha sido generada con éxito! Revisa WhatsApp para enviarla y concretar el pago.');
+                }
+            };
+
+
+            // --- Funciones del Formulario de Opinión ---
+
+            /** Procesa la opinión del usuario y abre WhatsApp. */
+            const sendOpinion = () => {
+                const name = feedbackNameInput.value.trim();
+                const opinionText = feedbackTextInput.value.trim();
+
+                if (opinionText === '') {
+                    showCustomMessageBox('¡Mensaje Requerido!', 'Por favor, escribe tu dulce opinión antes de enviarla.');
+                    return;
+                }
+
+                const prefix = name ? `Opinión de ${name}:` : 'Opinión Anónima:';
+                
+                const message = `[FEEDBACK MINISWEET]\n\n${prefix}\n"${opinionText}"`;
+                
+                const url = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+                window.open(url, '_blank');
+
+                // Opcional: Limpiar el formulario y dar feedback al usuario
+                feedbackNameInput.value = '';
+                feedbackTextInput.value = '';
+                showCustomMessageBox('¡Gracias por tu opinión!', 'Tu mensaje ha sido generado. Revisa WhatsApp para enviarlo.');
+            };
+
+            // --- Event Listeners ---
+
+            // 1. Abrir/Cerrar Carrito
+            cartButton.addEventListener('click', openCart);
+            closeCartBtn.addEventListener('click', closeCart);
+            cartOverlay.addEventListener('click', closeCart);
+
+            // 2. Mostrar/Ocultar Formulario de Carta de Amor
+            enableLoveLetterCheckbox.addEventListener('change', () => {
+                if (enableLoveLetterCheckbox.checked) {
+                    loveLetterForm.classList.remove('hidden');
+                } else {
+                    loveLetterForm.classList.add('hidden');
+                }
+            });
+
+            // 3. Manejo de Clicks en la Sección de Productos (Donas)
+            productsSection.addEventListener('click', (e) => {
+                const card = e.target.closest('.product-card');
+                if (!card) return; 
+
+                const name = card.dataset.name;
+                const price = card.dataset.price;
+                
+                // Botón "Añádeme al carrito"
+                if (e.target.classList.contains('add-to-cart-btn')) {
+                    addItemToCart(name, price);
+                }
+                
+                // Botón "Llévame ahora"
+                if (e.target.classList.contains('buy-now-btn')) {
+                    redirectToWhatsApp(name);
+                }
+            });
+            
+            // 4. Manejo de Clicks en la Sección de Adiciones
+            if (additionsSection) {
+                additionsSection.addEventListener('click', (e) => {
+                    // Asegúrate de que el clic provenga de una tarjeta de adición
+                    const card = e.target.closest('.product-card.addition-card');
+                    if (!card) return; 
+
+                    const name = card.dataset.name;
+                    const price = card.dataset.price;
+                    
+                    // Botón "Agregar al carrito"
+                    if (e.target.classList.contains('add-to-cart-btn')) {
+                        addItemToCart(name, price);
+                    }
+                });
+            }
+
+            // 5. Botón de Finalizar Compra (WhatsApp con Carrito)
+            checkoutBtn.addEventListener('click', () => {
+                redirectToWhatsApp();
+            });
+            
+            // 6. Botón de Enviar Opinión
+            sendOpinionBtn.addEventListener('click', sendOpinion);
+
+            // 7. Botón CTA del Hero
+            heroCtaBtn.addEventListener('click', openCart);
+
+            // 8. Inicialización
+            updateCartDisplay();
+        });
+    </script>
+</body>
+</html>
